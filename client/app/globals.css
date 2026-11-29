@@ -2248,3 +2248,16 @@ h1:not(:lang(ml)), h2:not(:lang(ml)), .title:not(:lang(ml)), .section-title:not(
 .analytics-page .analytics-note{margin-top:16px;font-size:13px}
 /* Session report on phones: one card per session, grade prominent, no sideways scroll */
 @media(max-width:640px){.session-report caption,.session-report thead{display:none}.session-report .session-report-scroll{overflow:visible}.session-report table,.session-report tbody{display:block;width:100%}.session-report tr{display:grid;grid-template-columns:1fr auto;grid-template-areas:"d g" "s g" "t g";column-gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.session-report tr:last-child{border-bottom:0}.session-report td{display:block;border:0!important;padding:1px 0!important;white-space:normal}.session-report td:nth-child(1){grid-area:d;font-weight:600}.session-report td:nth-child(2){grid-area:t;color:var(--text-secondary);font-size:13px}.session-report td:nth-child(3){grid-area:s;font-size:14px}.session-report td:nth-child(4){grid-area:g;align-self:center}.session-report td:nth-child(4) .session-report-grade{font-size:24px}}
+/* Knowledge topic picker */
+.knowledge-picker-page{overflow-y:auto}
+.knowledge-topic-list{list-style:none;margin:14px auto 0;padding:0 0 max(16px,env(safe-area-inset-bottom));width:100%;max-width:680px;display:grid;gap:10px}
+.knowledge-topic-row{display:grid;grid-template-columns:1fr auto;grid-template-areas:"name go" "meta go" "bar bar";align-items:center;gap:4px 12px;width:100%;min-height:64px;padding:14px 16px;border:1px solid color-mix(in srgb,var(--green) 22%,var(--line));border-radius:18px;background:var(--surface);color:var(--text);text-align:left;font:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(15,52,31,.06)}
+.knowledge-topic-row:active{transform:scale(.99)}
+.knowledge-topic-name{grid-area:name;font-size:17px;font-weight:700;line-height:1.35}
+.knowledge-topic-name:lang(ml){font-family:var(--font-anek-malayalam),sans-serif}
+.knowledge-topic-meta{grid-area:meta;font-size:13px;color:var(--text-secondary)}
+.knowledge-topic-go{grid-area:go;font-size:20px;color:var(--green)}
+.knowledge-topic-bar{grid-area:bar;height:5px;margin-top:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.knowledge-topic-bar i{display:block;height:100%;background:var(--green);border-radius:inherit}
+@media(min-width:720px){.knowledge-topic-list{grid-template-columns:1fr 1fr}}
+.knowledge-picker-page .knowledge-title .section-title{font-size:clamp(22px,6vw,30px);line-height:1.3}

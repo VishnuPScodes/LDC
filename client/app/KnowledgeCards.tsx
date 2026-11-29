@@ -8,10 +8,12 @@ import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';
 // feeds the daily reading goal on the Today page. Each new day starts at the next block, so it brings a new topic.
 type Card={id:string;topic:string;title:string;body:string;memo?:string;source:string;url:string};
 type Block={id:string;topic:string;file:string;cards:string[]};
+type Topic={slug:string;topic:string;count:number};
+type Index={total:number;blocks:Block[];topics?:Topic[]};
 type Rotation={total:number;blocks:Block[];order:string[];blockAt:number[];starts:number[]};
 type Saved={card:string;day:string;read:number;known:number};
 type Place={pos:number;day:string;read:number;known:number};
-const STORAGE='ldc-knowledge-v4',LEGACY_STORAGE='ldc-knowledge-v3',GUEST_GOAL='ldc-knowledge-goal',SWIPE_INTRO='ldc-knowledge-swipe-intro-seen:v1';
+const TOPIC_POS='ldc-knowledge-topic-pos-v1',STORAGE='ldc-knowledge-v4',LEGACY_STORAGE='ldc-knowledge-v3',GUEST_GOAL='ldc-knowledge-goal',SWIPE_INTRO='ldc-knowledge-swipe-intro-seen:v1';
 const dayKey=(d=new Date())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(d);
 const toRotation=(index:{total:number;blocks:Block[]}):Rotation=>{const order:string[]=[],blockAt:number[]=[],starts:number[]=[];index.blocks.forEach((block,b)=>{starts.push(order.length);for(const id of block.cards){order.push(id);blockAt.push(b)}});return {total:order.length,blocks:index.blocks,order,blockAt,starts}};
 const readSaved=():Saved|null=>{
@@ -23,19 +25,14 @@ const readSaved=():Saved|null=>{
  }catch{}
  return null;
 };
-// Where to start: today's saved card; on a new day, the start of the next block (or this block if the learner
-// stopped exactly at its start); for a first visit, a block chosen by the date.
-const startPlace=(rotation:Rotation,saved:Saved|null):Place=>{
- const today=dayKey(),pos=saved?rotation.order.indexOf(saved.card):-1;
- if(saved&&pos>=0&&saved.day===today)return {pos,day:today,read:saved.read,known:saved.known};
- if(pos>=0){const b=rotation.blockAt[pos];return {pos:rotation.starts[b]===pos?pos:rotation.starts[(b+1)%rotation.blocks.length],day:today,read:0,known:0}}
- const d=new Date(),days=Math.floor((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2024,0,1))/86400000);
- return {pos:rotation.starts[days%rotation.blocks.length],day:today,read:0,known:0};
-};
-
+// The learner picks a topic and reads that topic's cards in order; each topic remembers its own place.
+const blockSlug=(block:Block)=>block.id.replace(/-\d+$/,''),blockNo=(block:Block)=>Number(block.id.match(/-(\d+)$/)?.[1]||0);
+const topicsOf=(index:Index):Topic[]=>index.topics?.length?index.topics:[...new Map(index.blocks.map(b=>[blockSlug(b),{slug:blockSlug(b),topic:b.topic,count:0}])).values()].map(t=>({...t,count:index.blocks.filter(b=>blockSlug(b)===t.slug).reduce((n,b)=>n+b.cards.length,0)}));
+const topicRotation=(index:Index,slug:string)=>toRotation({total:0,blocks:index.blocks.filter(b=>blockSlug(b)===slug).sort((a,b)=>blockNo(a)-blockNo(b))});
+const readTopicPos=():Record<string,string>=>{try{const v=JSON.parse(localStorage.getItem(TOPIC_POS)||'{}');return v&&typeof v==='object'?v:{}}catch{return {}}};
 export default function KnowledgeCards({onExit}:{onExit:()=>void;onPractice?:()=>void}){
  const reduce=useReducedMotion();
- const [state,setState]=useState<Place|null>(null),[rotation,setRotation]=useState<Rotation|null>(null),[blockCards,setBlockCards]=useState<Record<string,Card[]>>({}),[loadError,setLoadError]=useState(false),[attempt,setAttempt]=useState(0),[direction,setDirection]=useState(1),[showSwipeIntro,setShowSwipeIntro]=useState(false);
+ const [state,setState]=useState<Place|null>(null),[rotation,setRotation]=useState<Rotation|null>(null),[blockCards,setBlockCards]=useState<Record<string,Card[]>>({}),[loadError,setLoadError]=useState(false),[attempt,setAttempt]=useState(0),[direction,setDirection]=useState(1),[showSwipeIntro,setShowSwipeIntro]=useState(false),[index,setIndex]=useState<Index|null>(null),[topicSlug,setTopicSlug]=useState<string|null>(null),[topicPos,setTopicPos]=useState<Record<string,string>>({});
  const [goal,setGoal]=useState(10),[goalMet,setGoalMet]=useState(false),[signedIn,setSignedIn]=useState(false),[toast,setToast]=useState<string|null>(null);
  const reportTimer=useRef<number|undefined>(undefined),serverRead=useRef(0),requested=useRef(new Set<string>());
 
@@ -48,7 +45,7 @@ export default function KnowledgeCards({onExit}:{onExit:()=>void;onPractice?:()=
  },[]);
  useEffect(()=>{
   let alive=true;setLoadError(false);
-  void fetch('/knowledge/index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(String(r.status));return r.json()}).then(index=>{if(!alive)return;const next=toRotation(index);setRotation(next);setState(current=>{if(current)return {...current,pos:Math.min(current.pos,next.total-1)};const place=startPlace(next,readSaved());return {...place,read:Math.max(place.read,serverRead.current)}})}).catch(()=>{if(alive)setLoadError(true)});
+  void fetch('/knowledge/index.json',{cache:'no-cache'}).then(r=>{if(!r.ok)throw new Error(String(r.status));return r.json()}).then((data:Index)=>{if(!alive)return;setIndex(data);setTopicPos(readTopicPos());setState(current=>{if(current)return current;const saved=readSaved(),today=dayKey(),read=saved&&saved.day===today?saved.read:0,known=saved&&saved.day===today?saved.known:0;return {pos:0,day:today,read:Math.max(read,serverRead.current),known}})}).catch(()=>{if(alive)setLoadError(true)});
   return()=>{alive=false};
  },[attempt]);
  // Load the current block and the next one, so the next swipe never waits.
@@ -61,7 +58,9 @@ export default function KnowledgeCards({onExit}:{onExit:()=>void;onPractice?:()=
    void fetch(`/knowledge/${block.file}`).then(r=>{if(!r.ok)throw new Error(String(r.status));return r.json()}).then((cards:Card[])=>setBlockCards(loaded=>({...loaded,[block.file]:cards}))).catch(()=>{requested.current.delete(block.file);setLoadError(true)});
   }
  },[rotation,state?.pos,blockCards,attempt]);
- useEffect(()=>{if(state&&rotation)try{localStorage.setItem(STORAGE,JSON.stringify({card:rotation.order[state.pos],day:state.day,read:state.read,known:state.known}));localStorage.removeItem(LEGACY_STORAGE)}catch{}},[state,rotation]);
+ // Picking a topic loads its cards and returns to where the learner left off in it.
+ useEffect(()=>{if(!index||!topicSlug){setRotation(null);return}const next=topicRotation(index,topicSlug),at=next.order.indexOf(readTopicPos()[topicSlug]||'');setRotation(next);setState(current=>current&&{...current,pos:Math.max(0,at)})},[index,topicSlug]);
+ useEffect(()=>{if(!state||!rotation||!topicSlug)return;const card=rotation.order[state.pos];if(!card)return;try{localStorage.setItem(STORAGE,JSON.stringify({card,day:state.day,read:state.read,known:state.known}));localStorage.removeItem(LEGACY_STORAGE);const positions={...readTopicPos(),[topicSlug]:card};localStorage.setItem(TOPIC_POS,JSON.stringify(positions));setTopicPos(positions)}catch{}},[state,rotation,topicSlug]);
  useEffect(()=>{if(!toast)return;const id=window.setTimeout(()=>setToast(null),3800);return()=>window.clearTimeout(id)},[toast]);
 
  // Report today's count (debounced). The server awards XP once, when the count first reaches the goal.
@@ -76,16 +75,22 @@ export default function KnowledgeCards({onExit}:{onExit:()=>void;onPractice?:()=
  const advance=useCallback((mark:'known'|'review')=>{
   setShowSwipeIntro(show=>{if(show)try{localStorage.setItem(SWIPE_INTRO,'1')}catch{}return false});
   setDirection(mark==='known'?1:-1);
-  setState(current=>!current||!rotation?current:{...current,pos:(current.pos+1)%rotation.total,read:current.read+1,known:current.known+(mark==='known'?1:0)});
- },[rotation]);
- useEffect(()=>{const keydown=(e:KeyboardEvent)=>{if(e.key==='ArrowRight')advance('known');if(e.key==='ArrowLeft')advance('review')};window.addEventListener('keydown',keydown);return()=>window.removeEventListener('keydown',keydown)},[advance]);
+  if(state&&rotation&&state.pos+1>=rotation.total)setToast('ഈ വിഷയത്തിലെ എല്ലാ അറിവുകളും വായിച്ചു! വീണ്ടും ആദ്യം മുതൽ.');setState(current=>!current||!rotation?current:{...current,pos:(current.pos+1)%rotation.total,read:current.read+1,known:current.known+(mark==='known'?1:0)});
+ },[rotation,state]);
+ useEffect(()=>{if(!topicSlug)return;const keydown=(e:KeyboardEvent)=>{if(e.key==='ArrowRight')advance('known');if(e.key==='ArrowLeft')advance('review')};window.addEventListener('keydown',keydown);return()=>window.removeEventListener('keydown',keydown)},[advance,topicSlug]);
 
  const card=useMemo(()=>{if(!state||!rotation)return null;const b=rotation.blockAt[state.pos];return blockCards[rotation.blocks[b].file]?.[state.pos-rotation.starts[b]]||null},[state?.pos,rotation,blockCards]);
  if(loadError&&!card)return <section className="knowledge-page palm-leaf-theme"><div className="knowledge-top"><button type="button" className="knowledge-back" onClick={onExit}><span aria-hidden="true">←</span><span>തിരികെ</span></button></div><div className="knowledge-load-error" role="alert"><p>അറിവുകൾ ലോഡ് ചെയ്യാനായില്ല. ഇന്റർനെറ്റ് കണക്ഷൻ പരിശോധിക്കുക.</p><button type="button" onClick={()=>setAttempt(n=>n+1)}>വീണ്ടും ശ്രമിക്കുക</button></div></section>;
+ if(index&&state&&!topicSlug){const topics=topicsOf(index),goalText=goalMet?'ലക്ഷ്യം പൂർത്തിയായി ✓':`ഇന്നത്തെ ലക്ഷ്യം: ${goal} അറിവുകൾ`;return <section className="knowledge-page palm-leaf-theme knowledge-picker-page">
+  <div className="knowledge-top"><button type="button" className="knowledge-back" onClick={onExit}><span aria-hidden="true">←</span><span>തിരികെ</span></button><div className="knowledge-title"><div className="eyebrow">{goalText}</div><h1 className="section-title">വിഷയം തിരഞ്ഞെടുക്കൂ</h1></div></div>
+  <div className={`knowledge-progress${goalMet?' is-met':''}`} aria-label={`ഇന്ന് ${state.read} അറിവുകൾ വായിച്ചു · ലക്ഷ്യം ${goal}`}><div className="knowledge-progress-track"><span style={{width:`${Math.min(100,state.read/goal*100)}%`}}/></div><strong>{goalMet&&<span aria-hidden="true">✓ </span>}{state.read} <span>/ {goal}</span></strong></div>
+  <ul className="knowledge-topic-list">{topics.map(t=>{const order=topicRotation(index,t.slug).order,at=order.indexOf(topicPos[t.slug]||''),done=Math.max(0,at);return <li key={t.slug}><button type="button" className="knowledge-topic-row" onClick={()=>setTopicSlug(t.slug)}><span className="knowledge-topic-name" lang={/[\u0D00-\u0D7F]/.test(t.topic)?'ml':'en'}>{t.topic}</span><span className="knowledge-topic-meta">{done?`${done} / ${order.length}`:`${order.length} അറിവുകൾ`}</span><span className="knowledge-topic-bar" aria-hidden="true"><i style={{width:`${order.length?done/order.length*100:0}%`}}/></span><span className="knowledge-topic-go" aria-hidden="true">→</span></button></li>})}</ul>
+  <AnimatePresence>{toast&&<motion.div className="knowledge-toast" role="status" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} exit={{opacity:0,y:16}}>{toast}</motion.div>}</AnimatePresence>
+ </section>}
  if(!state||!rotation||!card)return <section className="knowledge-page palm-leaf-theme" aria-busy="true"/>;
  const progress=Math.min(100,state.read/goal*100);
  return <section className="knowledge-page palm-leaf-theme">
-  <div className="knowledge-top"><button type="button" className="knowledge-back" onClick={onExit}><span aria-hidden="true">←</span><span>തിരികെ</span></button><div className="knowledge-title"><div className="eyebrow">{goalMet?'ലക്ഷ്യം പൂർത്തിയായി ✓':`ഇന്നത്തെ ലക്ഷ്യം: ${goal} അറിവുകൾ`}</div><h1 className="section-title">അറിവ്</h1></div><div className="knowledge-date">{new Intl.DateTimeFormat('ml-IN',{day:'numeric',month:'short'}).format(new Date())}</div></div>
+  <div className="knowledge-top"><button type="button" className="knowledge-back" onClick={()=>setTopicSlug(null)}><span aria-hidden="true">←</span><span>വിഷയങ്ങൾ</span></button><div className="knowledge-title"><div className="eyebrow">{goalMet?'ലക്ഷ്യം പൂർത്തിയായി ✓':`ഇന്നത്തെ ലക്ഷ്യം: ${goal} അറിവുകൾ`}</div><h1 className="section-title">അറിവ്</h1></div><div className="knowledge-date">{new Intl.DateTimeFormat('ml-IN',{day:'numeric',month:'short'}).format(new Date())}</div></div>
   <div className={`knowledge-progress${goalMet?' is-met':''}`} aria-label={`ഇന്ന് ${state.read} അറിവുകൾ വായിച്ചു · ലക്ഷ്യം ${goal}`}><div className="knowledge-progress-track"><span style={{width:`${progress}%`}}/></div><strong>{goalMet&&<span aria-hidden="true">✓ </span>}{state.read} <span>/ {goal}</span></strong></div>
   <div className="knowledge-stage" aria-live="polite">
    <div className="knowledge-card knowledge-card-under" aria-hidden="true"><span className="leaf-thread"/><span className="leaf-hole is-start"/><span className="leaf-hole is-end"/></div>

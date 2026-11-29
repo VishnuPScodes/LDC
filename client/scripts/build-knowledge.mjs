@@ -65,6 +65,8 @@ const index={total:0,blocks:blocks.map(block=>{
  return {id:`${block.slug}-${block.index+1}`,topic:block.topic,file,cards:block.cards.map(card=>card.id)};
 })};
 index.total=index.blocks.reduce((sum,block)=>sum+block.cards.length,0);
+// Topic list for the picker, in topics.json order.
+index.topics=sources.map(({slug,topic,data})=>({slug,topic,count:data.cards.length}));
 files.set('index.json',JSON.stringify(index));
 
 const existing=existsSync(out)?readdirSync(out).filter(name=>name.endsWith('.json')):[];
