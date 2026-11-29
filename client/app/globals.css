@@ -2189,3 +2189,60 @@ h1:not(:lang(ml)), h2:not(:lang(ml)), .title:not(:lang(ml)), .section-title:not(
   .admin-card { padding: 22px; }
   .admin-chart { height: 320px; }
 }
+
+/* Analytics overview: headline numbers + charts, details behind a disclosure */
+.analytics-hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:4px 0 16px}
+.analytics-hero-stat{display:flex;flex-direction:column;gap:4px;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.analytics-hero-stat strong{font-size:30px;line-height:1.05;font-variant-numeric:tabular-nums;color:var(--text)}
+.analytics-hero-stat strong small{font-size:14px;font-weight:600;color:var(--text-secondary)}
+.analytics-hero-stat span{font-size:13px;color:var(--text-secondary)}
+.analytics-chart-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.analytics-chart-head h2{margin:0 0 8px}
+.analytics-chart-head span{font-size:13px;color:var(--text-secondary);white-space:nowrap}
+.analytics-chart{height:190px;width:100%}
+.analytics-next-compact h2{margin:4px 0 6px;font-size:18px}
+.analytics-next-compact p{margin:0 0 12px;color:var(--text-secondary)}
+.analytics-next-compact .button{width:100%;min-height:48px}
+.analytics-detail-toggle{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 12px;width:100%;min-height:64px;margin:8px 0 4px;padding:14px 18px;border:1px solid var(--green-line,var(--line));border-radius:16px;background:var(--green-soft,var(--surface));color:var(--text);text-align:left;cursor:pointer}
+.analytics-detail-toggle span{font-weight:700;font-size:16px}
+.analytics-detail-toggle small{grid-column:1;color:var(--text-secondary);font-size:13px}
+.analytics-detail-toggle i{grid-column:2;grid-row:1/3;font-style:normal;font-size:18px;color:var(--green)}
+.analytics-detail-body{animation:analytics-reveal .2s ease-out}
+@keyframes analytics-reveal{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.analytics-detail-body{animation:none}}
+@media(min-width:720px){.analytics-hero{grid-template-columns:repeat(4,minmax(0,1fr))}.analytics-chart{height:240px}.analytics-next-compact .button{width:auto}}
+
+/* Mobile polish pass: tap targets >=44px, spacing, sticky next action */
+@media (max-width: 640px) {
+  .app-language-toggle, .app-header-controls>button, .app-header .mobile-menu-toggle, .public-language-toggle, .public-menu-toggle, .app-header>.brand { min-height: 44px; }
+  .app-header-controls>button, .app-header .mobile-menu-toggle, .public-menu-toggle { min-width: 44px; }
+  .shell>.header.app-header .app-header-controls>button { height: 44px; min-width: 44px; }
+  .public-menu-toggle { width: 44px; height: 44px; }
+  .quote-card-controls { gap: 8px; }
+  .quote-card-controls button { width: 44px; height: 44px; }
+  .quote-card-footer a { display: inline-flex; align-items: center; min-height: 44px; }
+  .exam-countdown .text-button, .knowledge-goal-foot .text-button, .today-page .text-button { min-height: 44px; padding: 0 2px; }
+  .settings-segment button { min-height: 44px; padding: 0 16px; }
+  .settings-switch { width: 52px; height: 44px; }
+  .settings-switch input { inset: 0; width: 100%; height: 100%; }
+  .settings-switch span[aria-hidden] { top: 7px; bottom: 7px; }
+  .quit-button, .paper-screen .icon-button { width: 44px; height: 44px; flex-basis: 44px; }
+  .paper-screen .quiz-topbar button:not(.quit-button), .paper-screen .paper-reading-tools button { min-height: 44px; min-width: 44px; }
+  .paper-screen .answer-reveal, .answer-reveal { min-height: 44px; }
+  .report-problem-link { min-height: 44px; }
+  .ldc-practice-link { min-height: 44px; }
+  .ldc-mark-distribution a { min-height: 60px; }
+  .knowledge-card-footer a { min-height: 44px; font-size: 13px; }
+  .today-subtitle { max-width: none; }
+  .public-guest-shell .public-page-heading>.button { margin-top: 18px; width: 100%; min-height: 52px; justify-content: center; }
+  /* Thumb reach: the Next action sticks to the bottom of the screen after answering */
+  .paper-screen .feedback-verdict>.button { position: sticky; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 5; width: 100%; min-height: 52px; margin: 14px 0 0; justify-content: center; font-size: 16px; font-weight: 700; background: var(--ink, #1c2a22); color: var(--paper, #fff); border-color: transparent; box-shadow: 0 6px 18px -8px rgba(0,0,0,.35); }
+  .paper-screen .quiz-option, .paper-screen .guest-options button { min-height: 52px; }
+}
+@media (max-width: 640px) {
+  .public-header-controls .public-language-toggle, .public-header-controls .public-menu-toggle { min-height: 44px; }
+  .ldc-syllabus-part-nav a, .ldc-syllabus-source a { min-height: 44px; display: inline-flex; align-items: center; }
+  .public-link-list { display: flex; flex-wrap: wrap; gap: 0 14px; }
+  .public-link-list a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+.analytics-page .analytics-note{margin-top:16px;font-size:13px}

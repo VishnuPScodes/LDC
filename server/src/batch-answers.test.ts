@@ -1,0 +1,4 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {parseBatchAnswers} from './batch-answers.js';
+const id='a'.repeat(24),id2='b'.repeat(24);
+test('batch answers keep valid rows, last answer per question wins, skips allowed',()=>{const rows=parseBatchAnswers([{questionId:id,selectedOption:'A',timeTakenMs:500},{questionId:id,selectedOption:'C',timeTakenMs:900},{questionId:id2,selectedOption:null},{questionId:'bad',selectedOption:'A'},{questionId:id2.replace('b','c'),selectedOption:'E'}]);assert.equal(rows.length,2);assert.deepEqual(rows[0],{questionId:id,selectedOption:'C',timeTakenMs:900,answeredAt:undefined});assert.equal(rows[1].selectedOption,null)});
+test('batch answers ignore non-arrays',()=>{assert.deepEqual(parseBatchAnswers(undefined),[]);assert.deepEqual(parseBatchAnswers({}),[])});
