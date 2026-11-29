@@ -2272,3 +2272,7 @@ h1:not(:lang(ml)), h2:not(:lang(ml)), .title:not(:lang(ml)), .section-title:not(
 .knowledge-topic-row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--topic,var(--green))}
 .knowledge-topic-row .knowledge-topic-go{color:var(--topic,var(--green))}
 .knowledge-topic-row .knowledge-topic-bar i{background:var(--topic,var(--green))}
+/* Knowledge card scrolling: one scroll area (title + story) instead of a small window inside the card.
+   Content starts at the top so nothing above the fold is unreachable. */
+.knowledge-card-content{overflow-y:auto!important;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;justify-content:flex-start!important;min-height:0}
+.knowledge-card-content .knowledge-story{flex:none!important;overflow:visible!important;max-height:none!important;-webkit-mask-image:none!important;mask-image:none!important;padding-bottom:8px}
