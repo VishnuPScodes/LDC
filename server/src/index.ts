@@ -1,4 +1,6 @@
 import 'dotenv/config';
+/* Express 4 does not catch rejected async handlers; log instead of letting one bad request crash the API for everyone. */
+process.on('unhandledRejection',(error)=>console.error('Unhandled request error',error));
 import express from 'express'; import cors from 'cors'; import mongoose from 'mongoose'; import bcrypt from 'bcryptjs'; import jwt from 'jsonwebtoken'; import { z } from 'zod'; import fs from 'node:fs'; import path from 'node:path'; import { User,Question,TestSession,UserProgress,Feedback,LdcCurrentCycle,RankCalibration,SavedQuestion } from './models.js'; import { PAPER_METADATA } from './paper-metadata.js'; import { weakAreas,checkAnswer } from './scoring.js';
 import { loadSyllabus,syllabusHandler } from './syllabus.js';
 import { answerResponse } from './answer-response.js';
