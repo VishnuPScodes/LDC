@@ -2261,3 +2261,14 @@ h1:not(:lang(ml)), h2:not(:lang(ml)), .title:not(:lang(ml)), .section-title:not(
 .knowledge-topic-bar i{display:block;height:100%;background:var(--green);border-radius:inherit}
 @media(min-width:720px){.knowledge-topic-list{grid-template-columns:1fr 1fr}}
 .knowledge-picker-page .knowledge-title .section-title{font-size:clamp(22px,6vw,30px);line-height:1.3}
+/* Topic colours: the leaf is tinted with its topic's colour (light and dark), picker rows use the same colour */
+.palm-leaf-theme.has-topic-color{--leaf-light:color-mix(in srgb,var(--topic) 22%,#FFFAF0);--leaf-mid:color-mix(in srgb,var(--topic) 34%,#F7EBD2);--leaf-deep:color-mix(in srgb,var(--topic) 52%,#E6CFA0);--leaf-vein:color-mix(in srgb,var(--topic) 14%,transparent);--leaf-edge:color-mix(in srgb,var(--topic) 45%,transparent)}
+.dark .palm-leaf-theme.has-topic-color,:root[data-theme-choice="dark"] .palm-leaf-theme.has-topic-color{--leaf-light:color-mix(in srgb,var(--topic) 34%,#3A2E1C);--leaf-mid:color-mix(in srgb,var(--topic) 28%,#2E2416);--leaf-deep:color-mix(in srgb,var(--topic) 22%,#221A10);--leaf-vein:rgba(255,240,210,.06);--leaf-edge:rgba(0,0,0,.5)}
+.palm-leaf-theme.has-topic-color .knowledge-topic i{background:var(--topic);box-shadow:0 0 0 3px color-mix(in srgb,var(--topic) 25%,transparent)}
+.palm-leaf-theme.has-topic-color .knowledge-progress-track span{background-color:var(--topic);background-image:none!important}
+.palm-leaf-theme.has-topic-color .knowledge-memo{border-color:color-mix(in srgb,var(--topic) 55%,transparent);background:color-mix(in srgb,var(--topic) 10%,#FFFDF7)}
+.dark .palm-leaf-theme.has-topic-color .knowledge-memo,:root[data-theme-choice="dark"] .palm-leaf-theme.has-topic-color .knowledge-memo{background:color-mix(in srgb,var(--topic) 18%,#1C160E)}
+.knowledge-topic-row{position:relative;overflow:hidden;border-color:color-mix(in srgb,var(--topic,var(--green)) 40%,var(--line));background:linear-gradient(100deg,color-mix(in srgb,var(--topic,var(--green)) 14%,var(--surface)),var(--surface) 70%);padding-left:22px}
+.knowledge-topic-row::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:var(--topic,var(--green))}
+.knowledge-topic-row .knowledge-topic-go{color:var(--topic,var(--green))}
+.knowledge-topic-row .knowledge-topic-bar i{background:var(--topic,var(--green))}

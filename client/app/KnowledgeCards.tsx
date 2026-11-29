@@ -1,4 +1,5 @@
 'use client';
+import type React from 'react';
 import {useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {AnimatePresence,motion,useReducedMotion} from 'framer-motion';
 
@@ -29,6 +30,8 @@ const readSaved=():Saved|null=>{
 const blockSlug=(block:Block)=>block.id.replace(/-\d+$/,''),blockNo=(block:Block)=>Number(block.id.match(/-(\d+)$/)?.[1]||0);
 const topicsOf=(index:Index):Topic[]=>index.topics?.length?index.topics:[...new Map(index.blocks.map(b=>[blockSlug(b),{slug:blockSlug(b),topic:b.topic,count:0}])).values()].map(t=>({...t,count:index.blocks.filter(b=>blockSlug(b)===t.slug).reduce((n,b)=>n+b.cards.length,0)}));
 const topicRotation=(index:Index,slug:string)=>toRotation({total:0,blocks:index.blocks.filter(b=>blockSlug(b)===slug).sort((a,b)=>blockNo(a)-blockNo(b))});
+// Each topic gets its own colour (hues spread round the wheel so neighbouring topics differ); its picker row and its cards share it.
+const topicColor=(topics:Topic[],slug:string)=>{const i=Math.max(0,topics.findIndex(t=>t.slug===slug)),n=Math.max(topics.length,1);return `hsl(${Math.round((i*7%n)*360/n)} 58% 42%)`};
 const readTopicPos=():Record<string,string>=>{try{const v=JSON.parse(localStorage.getItem(TOPIC_POS)||'{}');return v&&typeof v==='object'?v:{}}catch{return {}}};
 export default function KnowledgeCards({onExit}:{onExit:()=>void;onPractice?:()=>void}){
  const reduce=useReducedMotion();
@@ -84,12 +87,12 @@ export default function KnowledgeCards({onExit}:{onExit:()=>void;onPractice?:()=
  if(index&&state&&!topicSlug){const topics=topicsOf(index),goalText=goalMet?'ലക്ഷ്യം പൂർത്തിയായി ✓':`ഇന്നത്തെ ലക്ഷ്യം: ${goal} അറിവുകൾ`;return <section className="knowledge-page palm-leaf-theme knowledge-picker-page">
   <div className="knowledge-top"><button type="button" className="knowledge-back" onClick={onExit}><span aria-hidden="true">←</span><span>തിരികെ</span></button><div className="knowledge-title"><div className="eyebrow">{goalText}</div><h1 className="section-title">വിഷയം തിരഞ്ഞെടുക്കൂ</h1></div></div>
   <div className={`knowledge-progress${goalMet?' is-met':''}`} aria-label={`ഇന്ന് ${state.read} അറിവുകൾ വായിച്ചു · ലക്ഷ്യം ${goal}`}><div className="knowledge-progress-track"><span style={{width:`${Math.min(100,state.read/goal*100)}%`}}/></div><strong>{goalMet&&<span aria-hidden="true">✓ </span>}{state.read} <span>/ {goal}</span></strong></div>
-  <ul className="knowledge-topic-list">{topics.map(t=>{const order=topicRotation(index,t.slug).order,at=order.indexOf(topicPos[t.slug]||''),done=Math.max(0,at);return <li key={t.slug}><button type="button" className="knowledge-topic-row" onClick={()=>setTopicSlug(t.slug)}><span className="knowledge-topic-name" lang={/[\u0D00-\u0D7F]/.test(t.topic)?'ml':'en'}>{t.topic}</span><span className="knowledge-topic-meta">{done?`${done} / ${order.length}`:`${order.length} അറിവുകൾ`}</span><span className="knowledge-topic-bar" aria-hidden="true"><i style={{width:`${order.length?done/order.length*100:0}%`}}/></span><span className="knowledge-topic-go" aria-hidden="true">→</span></button></li>})}</ul>
+  <ul className="knowledge-topic-list">{topics.map(t=>{const order=topicRotation(index,t.slug).order,at=order.indexOf(topicPos[t.slug]||''),done=Math.max(0,at);return <li key={t.slug}><button type="button" className="knowledge-topic-row" style={{'--topic':topicColor(topics,t.slug)} as React.CSSProperties} onClick={()=>setTopicSlug(t.slug)}><span className="knowledge-topic-name" lang={/[\u0D00-\u0D7F]/.test(t.topic)?'ml':'en'}>{t.topic}</span><span className="knowledge-topic-meta">{done?`${done} / ${order.length}`:`${order.length} അറിവുകൾ`}</span><span className="knowledge-topic-bar" aria-hidden="true"><i style={{width:`${order.length?done/order.length*100:0}%`}}/></span><span className="knowledge-topic-go" aria-hidden="true">→</span></button></li>})}</ul>
   <AnimatePresence>{toast&&<motion.div className="knowledge-toast" role="status" initial={{opacity:0,y:16}} animate={{opacity:1,y:0}} exit={{opacity:0,y:16}}>{toast}</motion.div>}</AnimatePresence>
  </section>}
  if(!state||!rotation||!card)return <section className="knowledge-page palm-leaf-theme" aria-busy="true"/>;
  const progress=Math.min(100,state.read/goal*100);
- return <section className="knowledge-page palm-leaf-theme">
+ return <section className="knowledge-page palm-leaf-theme has-topic-color" style={{'--topic':index&&topicSlug?topicColor(topicsOf(index),topicSlug):undefined} as React.CSSProperties}>
   <div className="knowledge-top"><button type="button" className="knowledge-back" onClick={()=>setTopicSlug(null)}><span aria-hidden="true">←</span><span>വിഷയങ്ങൾ</span></button><div className="knowledge-title"><div className="eyebrow">{goalMet?'ലക്ഷ്യം പൂർത്തിയായി ✓':`ഇന്നത്തെ ലക്ഷ്യം: ${goal} അറിവുകൾ`}</div><h1 className="section-title">അറിവ്</h1></div><div className="knowledge-date">{new Intl.DateTimeFormat('ml-IN',{day:'numeric',month:'short'}).format(new Date())}</div></div>
   <div className={`knowledge-progress${goalMet?' is-met':''}`} aria-label={`ഇന്ന് ${state.read} അറിവുകൾ വായിച്ചു · ലക്ഷ്യം ${goal}`}><div className="knowledge-progress-track"><span style={{width:`${progress}%`}}/></div><strong>{goalMet&&<span aria-hidden="true">✓ </span>}{state.read} <span>/ {goal}</span></strong></div>
   <div className="knowledge-stage" aria-live="polite">
